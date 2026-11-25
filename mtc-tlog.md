@@ -159,16 +159,18 @@ For each CA prefix URL, an issuance log with a landmark sequence SHOULD publish
 cosignatures on each active landmark subtree, at the following URL:
 
 ```
-<CA prefix URL>/<log number>/subtrees/<start>-<end>
+<CA prefix URL>/<log number>/subtrees/<end>-<start>
 ```
 
-`<start>` is the subtree's start index, encoded as in
-[tlog-tiles tile paths][merkle tree tiles]. `<end>` is the subtree's end index,
-encoded as an ASCII decimal integer with no leading zeroes. For example, the
-subtree `[1228800, 1232896)` is served at:
+`<end>` is the subtree's end index, encoded as in
+[tlog-tiles tile paths][merkle tree tiles]. `<start>` is the subtree's start
+index, encoded as an ASCII decimal integer with no leading zeroes. Leading with
+`<end>` spreads subtrees that share a start, such as `[0, n)` for each
+checkpoint, across directories. For example, the subtree `[1228800, 1232896)` is
+served at:
 
 ```
-<CA prefix URL>/<log number>/subtrees/x001/x228/800-1232896
+<CA prefix URL>/<log number>/subtrees/x001/x232/896-1228800
 ```
 
 The content type MUST be `application/octet-stream`. The content is the
