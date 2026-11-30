@@ -29,9 +29,12 @@ will have.
 | `1.3.6.1.4.1.64829.2` | [mtc-tlog] |
 | `1.3.6.1.4.1.64829.2.1` | Deprecated: an older, single-entry version of `.2` |
 | `1.3.6.1.4.1.64829.2.2` | X.509v3 non-critical extension for the MTC CA tlog-tiles prefix URLs |
+| `1.3.6.1.4.1.64829.3` | [piv-hybrid] |
+| `1.3.6.1.4.1.64829.3.1` | X.509v3 critical extension, containing the DER encoding of the SubjectPublicKeyInfo of the post-quantum component of a [piv-hybrid] key. |
 
 
 [C2SP]: https://c2sp.org
 [age]: https://c2sp.org/age
 [hybrid tagged native age recipient type]: https://c2sp.org/age#the-tagged-recipient-types
 [mtc-tlog]: https://c2sp.org/mtc-tlog
+[piv-hybrid]: https://c2sp.org/piv-hybrid

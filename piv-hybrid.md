@@ -42,7 +42,7 @@ SHOULD be plaintext if it is "never".
 The certificate in the traditional key's slot is an X.509 v3 certificate where
 
   * the SubjectPublicKeyInfo is the traditional public key, and
-  * a critical extension with OID `1.3.6.1.4.1.64829.TBD` holds the DER
+  * a critical extension with OID `1.3.6.1.4.1.64829.3.1` holds the DER
     encoding of a SubjectPublicKeyInfo with the post-quantum public key.
 
 The extension is critical so that software that doesn't implement this
