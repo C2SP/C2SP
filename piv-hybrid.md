@@ -29,9 +29,10 @@ key's slot.
 The value of the entry is the DER encoding of a OneAsymmetricKey ([RFC 5958][],
 see [RFC 9935][] for ML-KEM, [RFC 9881][] for ML-DSA) with version `v1`.
 The privateKey MUST use the seed form, if the algorithm defines one.
+The attributes field MUST be omitted.
 
 The entry MUST be sealed if the slot's PIN policy is "once" or "always", and
-SHOULD be plaintext if it is "never".
+MUST be plaintext if it is "never".
 
 [RFC 5958]: https://www.rfc-editor.org/rfc/rfc5958.html
 [RFC 9935]: https://www.rfc-editor.org/rfc/rfc9935.html
