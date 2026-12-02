@@ -1,3 +1,11 @@
+---
+description: Leaf specification for identity usage
+---
+
+> [!WARNING]
+> This is the editor's copy of this specification.
+> For a stable rendered reference, use [c2sp.org/identity-transparency](https://c2sp.org/identity-transparency).
+
 # Identity-based Transparency Logging Spec
 
 This document specifies a leaf entry format for transparency logs that record
