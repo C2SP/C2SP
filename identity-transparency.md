@@ -1,33 +1,44 @@
 # Identity-based Transparency Logging Spec
 
-TODO: Add section on background and motivation, including:
+This document specifies a leaf entry format for transparency logs that record
+digests tied to an identity, such as a public key or an OpenID Connect (OIDC)
+identity.
 
-* Background on existing solutions, with an opportunity to share tooling and have redundant log operators
-* Minimizing the entry size, especially given ML-DSA's large public key and signature size
-* Removing log poisoning risk
-* Providing ecosystem-specific context strings
+## Introduction
 
-## Conventions used in this document
+Projects such as [Sigstore][] and [Sigsum][] use transparency logs to record
+signed digests so monitors can watch activity for a given key or identity. While
+they already share C2SP specifications such as [tiled transparency logs][],
+[checkpoints][], and [witnesses][], each defines its own leaf format and
+submission rules. A common entry format lets ecosystems share monitoring tooling
+and possibly share log and client tooling in the future.
 
-The base64 encoding used throughout is the standard Base 64 encoding specified
-in [RFC 4648][], Section 4. The hex encoding of a positive integer is the fixed
-length lowercase Base 16 encoding of its zero-padded big endian representation.
+Several parts of this design address issues specific to Sigstore, whose existing
+leaf formats store signatures, public keys, or X.509 certificates directly in
+each entry. Storing full credentials and signatures in entry bundles increases
+storage and monitoring bandwidth, especially with larger post-quantum keys and
+signatures such as ML-DSA ([FIPS 204][]). Because monitors and verifiers only
+need digests in the leaf to match identities and verify inclusion, this
+specification hashes keys and signatures, with signatures stored outside of the log.
 
-`U+` followed by four hexadecimal characters denotes a Unicode codepoint, to be
-encoded in UTF-8. `0x` followed by two hexadecimal characters denotes a byte
-value in the 0-255 range. `||` denotes concatenation.
+Writing only log-computed digests into the leaf also prevents log poisoning,
+where callers embed problematic bytes into entries that append-only
+logs and must store and serve. Sigsum already handled this by
+hashing submitted digests on the log, whereas Sigstore entries included unhashed
+fields.
 
-The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
-"SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this
-document are to be interpreted as described in [BCP 14][] [RFC 2119][] [RFC
-8174][] when, and only when, they appear in all capitals, as shown here.
+For Sigsum, the main motivation is a way to specify context, which its existing
+leaf format lacked. Without certificates in the leaf, Sigstore needs a place to
+record the OIDC claims it previously included in X.509 extensions. Entries
+include hashed name-value pairs so ecosystems can attach and monitor context
+such as signing scopes or OIDC claims while keeping leaves compact.
 
-[RFC 4648]: https://www.rfc-editor.org/rfc/rfc4648.html
-[BCP 14]: https://www.rfc-editor.org/info/bcp14
-[RFC 2119]: https://www.rfc-editor.org/rfc/rfc2119.html
-[RFC 8174]: https://www.rfc-editor.org/rfc/rfc8174.html
-[RFC 8410]: https://www.rfc-editor.org/rfc/rfc8410.html
-[RFC 9881]: https://www.rfc-editor.org/rfc/rfc9881.html
+[Sigstore]: https://www.sigstore.dev/
+[Sigsum]: https://www.sigsum.org/
+[tiled transparency logs]: https://c2sp.org/tlog-tiles
+[checkpoints]: https://c2sp.org/tlog-checkpoint
+[witnesses]: https://c2sp.org/tlog-witness
+[FIPS 204]: https://csrc.nist.gov/pubs/fips/204/final
 
 ## Leaf Entry Format
 
@@ -41,17 +52,25 @@ repeated values:
 
 ```text
 0x01 ||
-Hash(root of trust) ||
+ReceiptType || 
+Hash(leaf owner) ||
 Hash(message) ||
-Hash(Hash(key1)) || Hash(Hash(value1)) ||
-Hash(Hash(key2)) || Hash(Hash(value2)) ||
+Hash(Hash(name1)) || Hash(Hash(value1)) ||
+Hash(Hash(name2)) || Hash(Hash(value2)) ||
 ... ||
-Hash(Hash(keyN)) || Hash(Hash(valueN)) ||
-H(receipt)
+Hash(Hash(nameN)) || Hash(Hash(valueN)) ||
+Hash(receipt)
 ```
 
 The first byte MUST be the byte `0x01`. Future versions of this leaf format
 MUST increment this byte value.
+
+The next byte MUST be a receipt type identifier as defined below.
+
+The next 32 bytes MUST be the digest of the `leaf owner`. Depending on the
+_credential_ submitted to the log, the `leaf owner` identifies a public key,
+(such as a signer's public key) or an identity provider (such as an OIDC issuer).
+Its encoding is defined for each credential type below.
 
 The next 32 bytes MUST be a digest of the `message` submitted to the log.
 `message` MUST be the digest of the original data. `message` is hashed again to
@@ -59,76 +78,182 @@ prevent log poisoning where entries contain unwanted bytes, e.g. meaningful
 content is split into byte arrays with each chunk uploaded as a message. Logs
 MUST reject any messages that are not 32 bytes.
 
-The next 32 bytes MUST be the digest of a root of trust. The root of trust
-SHOULD be a public key, for example the signer's public key or a public key
-from a root certificate. The encoding of the public key is ecosystem-dependent.
-
-The following bytes are a key-value mapping of ecosystem-specific strings. A
-32-byte digest of the digest of a key name MUST be followed by the 32-byte
-digest of the digest of a value. The key-value strings are double-hashed to
-allow the log to accept either the key/value, or the digest of the key/value
-if the key or value is large or should not be revealed to the log.
-It is recommended to apply a restriction on the number of key-value pairs to
+The following bytes are a name-value mapping of ecosystem-specific strings. A
+32-byte digest of the digest of a name MUST be followed by the 32-byte
+digest of the digest of a value. The name-value strings are double-hashed to
+allow the log to accept either the name/value, or the digest of the name/value
+if the name or value is large or should not be revealed to the log.
+It is recommended to apply a restriction on the number of name-value pairs to
 prevent large leaf entries.
-Key/value pairs MUST be sorted lexicographically by the double-digest of the
-key.
+Name/value pairs MUST be sorted lexicographically by the double-digest of the
+name, `Hash(Hash(name))`.
+Names MUST be distinct.
 
 The last 32 bytes MUST be the digest of a _receipt_. The receipt provides
 non-repudiation for the log operator, proving the log received a valid
 _credential_ to upload to the log. The receipt MUST be stored outside of the
-entry bundle, due to its size. The log MAY NOT generate or the receipt, and in
-this case, the 32 bytes MUST only be NUL characters `0x00`. The log MAY set a
-time limit on how long a receipt is retained.
+entry bundle, due to its size. The log MAY set a time limit on how long a
+receipt is retained. See [Receipt Type](#receipt-type) for possible receipts.
 
 ## Signature Format
 
-For `data` to be signed, the client MUST use `H(data)` as the `message` to
-be submitted to the log, where `H` is `SHA-256`.
+For `data` to be signed, the client MUST use `Hash(data)` as the `message` to
+be submitted to the log, where `Hash` is `SHA-256`.
 
 The `signature` is computed over the concatenation of the specification
-identifier `c2sp.org/identity-transparency/v1` (as a domain seperator
-demonstrating the intent to log signed data), the NUL character `0x00`,
-the checksum `H(message)=H(H(data))`, and the ecosystem-specific
-context strings
-`H(H(key1))||H(H(value1))||...||H(H(keyN))||H(H(valueN))`.
+identifier `c2sp.org/identity-transparency` (as a domain separator
+demonstrating the intent to log signed data), the NUL byte `0x00`, and all
+preceding bytes of the leaf entry before `Hash(receipt)`:
 
-The signature algorithm MUST be one of the following:
+```text
+"c2sp.org/identity-transparency" ||
+0x00 ||
+0x01 ||
+ReceiptType ||
+Hash(leaf owner) ||
+Hash(message) ||
+Hash(Hash(name1)) || Hash(Hash(value1)) ||
+... ||
+Hash(Hash(nameN)) || Hash(Hash(valueN))
+```
 
-* ML-DSA-44
-* Ed25519
+## Receipt Type
 
-## Root of Trust & Receipt
+The `ReceiptType` byte in the leaf entry identifies the format of the _receipt_.
+For non-NULL receipt types, the final 32 bytes of the leaf entry MUST be the
+SHA-256 digest of the encoded receipt. Additional receipt types
+may be added in future revisions.
 
-The root of trust and receipt depends on the _credential_ submitted to the log
-to demonstrate ownership of an identity. Additional credentials may be added
-in future revisions.
+* `0x00`: NULL receipt. No receipt is included for the entry. The final 32 bytes
+  of the leaf entry MUST be 32 NUL bytes (`0x00`).
+* `0x01`: `Ed25519`. A 64-byte Ed25519 signature over the signed message defined
+  in [Signature Format](#signature-format), encoded as in
+  [RFC 8032, Section 5.1.2][RFC 8032].
+* `0x02`: `ML-DSA-44`. A 2,420-byte ML-DSA-44 signature over the signed message
+  defined in [Signature Format](#signature-format) with an empty context string,
+  defined and encoded as in [FIPS 204][].
+* `0x03`: `Hybrid-Ed25519-ML-DSA-44-sshsig`. A 2,484-byte
+  `composite_mldsa44_ed25519_signature` over the signed message defined in
+  [Signature Format](#signature-format), as specified in
+  [draft-ietf-lamps-pq-composite-sigs-19][] (`id-MLDSA44-Ed25519-SHA512`) and
+  [draft-miller-sshm-composite-sigs-01][], Section 4.2.2.1.
+
+[RFC 8032]: https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1.2
+[draft-ietf-lamps-pq-composite-sigs-19]: https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-sigs-19
+[draft-miller-sshm-composite-sigs-01]: https://datatracker.ietf.org/doc/html/draft-miller-sshm-composite-sigs-01
+
+## Leaf Owner & Receipt
+
+The `leaf owner` and `receipt` depend on the _credential_ submitted to the log
+to demonstrate ownership of an identity. Additional credentials may be added in
+future revisions.
 
 ### Credential: Public Key
 
-The `root of trust` is the PKIX ASN.1 `SubjectPublicKeyInfo` as per [RFC 8410][]
-and [RFC 9881][] for Ed25519 and ML-DSA respectively. The `root of trust` MUST
-be prefixed by a signature algorithm identifier, either:
+`ReceiptType` MUST be `0x01`, `0x02`, or `0x03`, matching the public key and
+signature algorithm. The `leaf owner` is the raw public key corresponding to
+`ReceiptType`:
 
-* `ML-DSA-44`
-* `Ed25519`
+* `0x01` (`Ed25519`): A 32-byte Ed25519 public key encoded as in
+  [RFC 8032, Section 5.1.2][RFC 8032].
+* `0x02` (`ML-DSA-44`): A 1,312-byte ML-DSA-44 public key defined and encoded as
+  in [FIPS 204][].
+* `0x03` (`Hybrid-Ed25519-ML-DSA-44-sshsig`): A 1,344-byte
+  `composite_mldsa44_ed25519_public_key` as specified in
+  [draft-ietf-lamps-pq-composite-sigs-19][] (`id-MLDSA44-Ed25519-SHA512`) and
+  [draft-miller-sshm-composite-sigs-01][], Section 4.1.1.1.
 
-The `receipt` is the signature, whose encoding is defined in [RFC 8410][] and
-[RFC 9881][].
+The `receipt` is the corresponding signature as defined in
+[Receipt Type](#receipt-type).
 
 ### Credential: OpenID Connect Identity Token
 
-The `root of trust` is the issuer of the token, as a string. The value SHOULD
+The `leaf owner` is the issuer of the token, as a UTF-8 string. The value SHOULD
 come from the `iss` JWT claim or MAY come from a specified claim populated by a
 federated issuer.
 
-The receipt is a zero-knowledge proof over the token signature.
+`ReceiptType` MUST be `0x00` (NULL receipt), and the final 32 bytes of the leaf
+entry MUST be 32 NUL bytes (`0x00`) as defined in [Receipt Type](#receipt-type).
+A future revision may define a receipt type for a zero-knowledge proof over the
+token signature.
 
-## Context Key-Value Pairs
+## Context Name-Value Pairs
 
-TODO: Add Sigsum context string
+Context names are UTF-8 strings hashed into the leaf as `Hash(Hash(name))`.
+Unless specified otherwise by an ecosystem, context values are UTF-8 strings
+hashed as `Hash(Hash(value))` (or `Hash(digest)` when a 32-byte digest is
+submitted directly). Additional context names may be defined in future
+revisions.
 
-TODO: Populate from [Sigstore OIDs](https://github.com/sigstore/fulcio/blob/main/docs/oid-info.md#directory)
+### Sigsum
+
+* `context`: Signing context scoping the signature to a specific purpose,
+  project, or domain.
+
+### Sigstore
+
+The following context names correspond to the Subject Alternative Name and
+extension claims mapped from OIDC tokens by Fulcio (see
+[Sigstore OID information][Sigstore OIDs]):
+
+* `identity`: Signer identity mapped from the OIDC token (such as an email
+  address, URI, or username corresponding to Fulcio's Subject Alternative Name).
+* `issuer`: OIDC token issuer URL (matching the `iss` claim, or the upstream
+  issuer URL for a federated issuer).
+* `build-signer-uri`: Reference to the specific build instructions responsible
+  for signing.
+* `build-signer-digest`: Immutable reference to the specific version of the
+  build instructions responsible for signing.
+* `runner-environment`: Whether the build ran on platform-hosted cloud
+  infrastructure or customer/self-hosted infrastructure.
+* `source-repository-uri`: Source repository URL that the build was based on.
+* `source-repository-digest`: Immutable reference to the specific version of the
+  source code that the build was based on.
+* `source-repository-ref`: Source repository ref that the build run was based
+  on.
+* `source-repository-identifier`: Immutable identifier for the source repository
+  that the workflow was based on.
+* `source-repository-owner-uri`: URL of the owner of the source repository that
+  the build was based on.
+* `source-repository-owner-identifier`: Immutable identifier for the owner of
+  the source repository that the workflow was based on.
+* `build-config-uri`: URL to the top-level or initiating build instructions.
+* `build-config-digest`: Immutable reference to the specific version of the
+  top-level or initiating build instructions.
+* `build-trigger`: Event or action that initiated the build.
+* `run-invocation-uri`: URL uniquely identifying the build execution.
+* `source-repository-visibility-at-signing`: Source repository visibility at the
+  time of signing.
+* `deployment-environment`: Deployment target for a workflow or job.
+* `subject`: Raw OIDC token subject (`sub` claim).
+
+[Sigstore OIDs]: https://github.com/sigstore/fulcio/blob/main/docs/oid-info.md#directory
 
 ## Verification
 
-TODO: Do we need a section on how to verify an entry?
+Leaf entries are hashed into the Merkle tree as `SHA-256(0x00 || leaf_entry)` per
+[RFC 6962, Section 2.1][]. To verify an entry, a verifier reconstructs the
+expected leaf from out-of-band inputs (`ReceiptType`, `leaf owner`, `message`,
+context pairs, and `receipt`) and checks its inclusion proof against a verified
+checkpoint, for example using [c2sp.org/tlog-proof][]. How these inputs and
+proofs are distributed is defined by each ecosystem.
+
+The verifier MUST check that the `leaf owner` and context pairs match the
+signer identity it expects, such as a trusted public key or an expected OIDC
+issuer and claims. For public key credentials, the verifier MUST also verify
+the signature over the payload in [Signature Format](#signature-format) using
+the `leaf owner` public key.
+
+[RFC 6962, Section 2.1]: https://www.rfc-editor.org/rfc/rfc6962.html#section-2.1
+[c2sp.org/tlog-proof]: https://c2sp.org/tlog-proof
+
+## Monitoring
+
+Monitors cannot recover plaintext identities or claims from hashed leaf fields,
+so they precompute digests for the identities and attributes they watch and
+match entries against `Hash(leaf owner)`.
+
+To look up a context value by name, a monitor computes `Hash(Hash(name))` and
+searches the sorted 64-byte name-value pairs between `Hash(message)` and
+`Hash(receipt)`. If the name digest is present, the monitor checks the
+following 32-byte digest against its expected value digests.
