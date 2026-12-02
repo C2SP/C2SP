@@ -196,6 +196,12 @@ in [Receipt Type](#receipt-type). A future revision may define a receipt type
 for a zero-knowledge proof over the token signature, to also get the property of
 non-repudiation for this credential.
 
+When submitting an entry, the caller provides the identity token and `message`
+to the log. The log MUST verify the token signature and validity claims (such as
+expiration and audience) against a configured issuer before adding the entry.
+The log then extracts the issuer and identity claims from the verified token to
+populate `leaf owner` and the context name-value pairs, and discards the token.
+
 ## Verification
 
 Leaf entries are hashed into the Merkle tree as `SHA-256(0x00 || leaf_entry)` per
