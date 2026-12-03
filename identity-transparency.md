@@ -31,7 +31,7 @@ specification hashes keys and signatures, with signatures stored outside of the 
 
 Writing only log-computed digests into the leaf also prevents log poisoning,
 where callers embed problematic bytes into entries that append-only
-logs and must store and serve. Sigsum already handled this by
+logs must store and serve. Sigsum already handled this by
 hashing submitted digests on the log, whereas Sigstore entries included unhashed
 fields.
 
