@@ -77,7 +77,7 @@ A Static API log MUST use either one of the signature schemes specified in
 
 When using ML-DSA-44:
 
-   - The log's public key MUST be encoded as a `SubjectPublicKeyInfo` according
+   - The log's public key MUST be DER-encoded as a `SubjectPublicKeyInfo` according
      to [RFC 9881][] (including when used for the `LogID` calculation as described
      by [RFC 6962][] Section 3.2).
    - Signatures MUST be computed using pure ML-DSA-44 (`ML-DSA.Sign` and
