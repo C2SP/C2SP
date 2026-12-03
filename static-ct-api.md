@@ -14,10 +14,11 @@ The Static [Certificate Transparency][] API defines a read-path HTTP static
 asset hierarchy (for monitoring) to be implemented alongside the write-path
 [RFC 6962][] endpoints (for submission).
 
-Aside from the different read endpoints, a log that implements the Static API is
-a regular CT log that can work alongside RFC 6962 logs and that fulfills the
-same purpose. In particular, it requires no modification to submitters and TLS
-clients.
+Aside from the different read endpoints, a log that implements the Static API
+is largely a regular CT log that can work alongside RFC 6962 logs and that
+fulfills the same purpose. In particular, the only modification to submitters
+and TLS clients required is the addition of support for ML-DSA-44 signatures
+(if used by the log).
 
 This document specifies the public endpoints of the Static Certificate
 Transparency API, and is aimed at consumers (both readers and writers) of CT
@@ -69,11 +70,36 @@ and
 
 `https://rome2024h1.bucket.example.org/checkpoint`
 
+## Signatures
+
+A Static API log MUST use either one of the signature schemes specified in
+[RFC 6962][] Section 2.1.4, or ML-DSA-44 as defined in [FIPS 204][].
+
+When using ML-DSA-44:
+
+   - The log's public key MUST be encoded as a `SubjectPublicKeyInfo` according
+     to [RFC 9881][] (including when used for the `LogID` calculation as described
+     by [RFC 6962][] Section 3.2).
+   - Signatures MUST be computed using pure ML-DSA-44 (`ML-DSA.Sign` and
+     `ML-DSA.Verify` in [FIPS 204][], _not_ HashML-DSA),
+     using an empty context string, signing directly over the serialized
+     `digitally-signed` input without pre-hashing.
+   - In the `digitally-signed` struct ([RFC 5246][], Section 4.7), the two-byte
+     `SignatureAndHashAlgorithm` field MUST be `0x09`, `0x04` (matching the
+     `mldsa44` `0x0904` code point from the IANA [TLS SignatureScheme][] registry in
+     big-endian order), and the `signature` vector MUST contain the raw
+     2,420-byte ML-DSA-44 signature.
+
+[FIPS 204]: https://csrc.nist.gov/pubs/fips/204/final
+[RFC 5246]: https://www.rfc-editor.org/rfc/rfc5246.html
+[RFC 9881]: https://www.rfc-editor.org/rfc/rfc9881.html
+[TLS SignatureScheme]: https://www.iana.org/assignments/tls-parameters#tls-signaturescheme
+
 ## Submission APIs
 
 For clients submitting certificates, a log that implements the Static API is
 largely RFC 6962 compliant: it implements the RFC 6962 submission APIs and
-produces RFC 6962 signatures.
+produces RFC 6962 signatures except as described in "Signatures" above.
 
 In particular, a Static API log MUST implement:
 
@@ -86,7 +112,7 @@ In particular, a Static API log MUST implement:
      RFC 6962, Section 4.7
 
 The Signed Certificate Timestamp and its signature MUST be calculated according
-to RFC 6962, Section 3.2.
+to RFC 6962, Section 3.2, except as described in "Signatures" above.
 
 ### SCT Extension
 
@@ -142,9 +168,9 @@ RFC 6962 dynamic APIs, but as static assets which can be fetched with HTTP GET
 requests, and which can be efficiently cached and compressed.
 
 Note that all cryptographic operations (such as hashes and signatures) are as
-specified by RFC 6962, so these APIs can be thought of as an alternative
-encoding format for the same data, and operators MAY run a full RFC 6962
-interface as a reverse proxy in front of a Static API log.
+specified by RFC 6962, except as described in "Signatures" above, so these APIs can
+be thought of as an alternative encoding format for the same data, and operators
+MAY run a full RFC 6962 interface as a reverse proxy in front of a Static API log.
 
 ### Checkpoints
 
