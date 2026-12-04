@@ -56,7 +56,7 @@
 
 - [@soatok](https://github.com/soatok)
 
-### identity-transparency
+### idleaf-tlog
 
 - [@Hayden-IO](https://github.com/Hayden-IO)
 - [@rgdd](https://github.com/rgdd)

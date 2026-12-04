@@ -4,7 +4,7 @@ description: Leaf specification for identity usage
 
 > [!WARNING]
 > This is the editor's copy of this specification.
-> For a stable rendered reference, use [c2sp.org/identity-transparency](https://c2sp.org/identity-transparency).
+> For a stable rendered reference, use [c2sp.org/idleaf-tlog](https://c2sp.org/idleaf-tlog).
 
 # Identity-based Transparency Logging Spec
 
@@ -60,8 +60,7 @@ and `...` denotes repeated values:
 
 ```text
 0x01 ||
-ReceiptType || 
-Hash(leaf owner) ||
+Hash(ReceiptType || leaf owner) ||
 Hash(message) ||
 Hash(Hash(name1)) || Hash(Hash(value1)) ||
 Hash(Hash(name2)) || Hash(Hash(value2)) ||
@@ -73,11 +72,9 @@ Hash(receipt)
 The first byte MUST be the byte `0x01`. Future versions of this leaf format
 MUST increment this byte value.
 
-The next byte MUST be a receipt type identifier as defined
-[below](#receipt-type).
-
-The next 32 bytes MUST be the digest of the `leaf owner`. Depending on the
-_credential_ submitted to the log, the `leaf owner` identifies a public key,
+The next 32 bytes MUST be the digest of the concatenation of the receipt type
+identifier as defined [below](#receipt-type), and the leaf owner. Depending on the
+_credential_ submitted to the log, the `leaf owner` identifies a public key
 (such as a signer's public key) or an identity provider (such as an OIDC issuer).
 Its encoding is defined for each credential type [below](#leaf-owner--receipt).
 
@@ -110,42 +107,29 @@ receipt is retained. See [Receipt Type](#receipt-type) for possible receipts.
 The `ReceiptType` byte in the leaf entry identifies the format of the _receipt_,
 and the final 32 bytes of the leaf entry MUST be the SHA-256 digest of the
 encoded receipt. Additional receipt types may be added in future revisions.
+Receipt type values will be loosely based on
+[signed-note signature types](https://c2sp.org/signed-note@v1.1.0#signature-types).
 
 * `0x00`: NULL receipt. The receipt is the empty byte string (`""`), so
   `Hash(receipt)` is `SHA-256("")`. Used when a credential does not produce a
   third-party verifiable proof that can be kept as a receipt. Consumers rely on
   the log to have verified the credential before creating the entry.
-* `0x01`: `Ed25519`. A 64-byte Ed25519 signature over the signed message defined
-  in [Signature Format](#signature-format), encoded as in
-  [RFC 8032, Section 5.1.2][RFC 8032].
-* `0x02`: `ML-DSA-44`. A 2,420-byte ML-DSA-44 signature over the signed message
+* `0x06`: `ML-DSA-44`. A 2,420-byte ML-DSA-44 signature over the signed message
   defined in [Signature Format](#signature-format) with an empty context string,
   defined and encoded as in [FIPS 204][].
-* `0x03`: `Hybrid-Ed25519-ML-DSA-44-sshsig` (reserved). Reserved for a
-  2,484-byte `composite_mldsa44_ed25519_signature` over the signed message
-  defined in [Signature Format](#signature-format), following
-  [draft-ietf-lamps-pq-composite-sigs][] (`id-MLDSA44-Ed25519-SHA512`) and
-  [draft-ietf-sshm-composite-sigs][], Section 4.2.2.1. Because these documents
-  are still drafts, the final meaning of `0x03` depends on the outcome of their
-  standardization process.
-
-[RFC 8032]: https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1.2
-[draft-ietf-lamps-pq-composite-sigs]: https://datatracker.ietf.org/doc/html/draft-ietf-lamps-pq-composite-sigs
-[draft-ietf-sshm-composite-sigs]: https://datatracker.ietf.org/doc/html/draft-ietf-sshm-composite-sigs
 
 ### Signature Format
 
 Receipts based on signatures compute the signature over the concatenation of the
-specification identifier `c2sp.org/identity-transparency` (as a domain separator
+specification identifier `c2sp.org/idleaf-tlog` (as a domain separator
 demonstrating the intent to log signed data), the NUL byte `0x00`, and all
 preceding bytes of the leaf entry before `Hash(receipt)`:
 
 ```text
-"c2sp.org/identity-transparency" ||
+"c2sp.org/idleaf-tlog" ||
 0x00 ||
 0x01 ||
-ReceiptType ||
-Hash(leaf owner) ||
+Hash(ReceiptType || leaf owner) ||
 Hash(message) ||
 Hash(Hash(name1)) || Hash(Hash(value1)) ||
 ... ||
@@ -163,15 +147,8 @@ future revisions.
 Public key credentials use one of the signature-based receipt types defined
 above, with `leaf owner` set to the corresponding raw public key:
 
-* `0x01` (`Ed25519`): A 32-byte Ed25519 public key encoded as in
-  [RFC 8032, Section 5.1.2][RFC 8032].
-* `0x02` (`ML-DSA-44`): A 1,312-byte ML-DSA-44 public key defined and encoded as
+* `0x06` (`ML-DSA-44`): A 1,312-byte ML-DSA-44 public key defined and encoded as
   in [FIPS 204][].
-* `0x03` (`Hybrid-Ed25519-ML-DSA-44-sshsig`, reserved): A 1,344-byte
-  `composite_mldsa44_ed25519_public_key` following
-  [draft-ietf-lamps-pq-composite-sigs][] (`id-MLDSA44-Ed25519-SHA512`) and
-  [draft-ietf-sshm-composite-sigs][], Section 4.1.1.1, subject to finalization
-  of those specifications.
 
 The `receipt` is the corresponding signature as defined in
 [Receipt Type](#receipt-type).
@@ -225,7 +202,7 @@ the `leaf owner` public key.
 Monitors cannot recover plaintext identities or claims from hashed leaf fields.
 Instead, a monitor knows the `leaf owner` values and context names relevant to
 it ahead of time, precomputes their digests, and matches entries against
-`Hash(leaf owner)`.
+`Hash(ReceiptType || leaf owner)`.
 
 To look up a context value by name, a monitor computes `Hash(Hash(name))` and
 searches the sorted 64-byte name-value pairs between `Hash(message)` and

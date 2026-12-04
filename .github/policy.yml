@@ -39,8 +39,8 @@ policy:
           - the httpsig-pq maintainers have authored relevant changes
           - the httpsig-pq maintainers have approved relevant changes
         - or:
-          - the identity-transparency maintainers have authored relevant changes
-          - the identity-transparency maintainers have approved relevant changes
+          - the idleaf-tlog maintainers have authored relevant changes
+          - the idleaf-tlog maintainers have approved relevant changes
         - or:
           - the jq255 maintainers have authored relevant changes
           - the jq255 maintainers have approved relevant changes
@@ -411,30 +411,30 @@ approval_rules:
     requires:
       count: 0
 
-  - name: the identity-transparency maintainers have approved relevant changes
+  - name: the idleaf-tlog maintainers have approved relevant changes
     if:
       changed_files:
         paths:
-          - "^identity-transparency\\.md$"
-          - "^identity-transparency/.*$"
+          - "^idleaf-tlog\\.md$"
+          - "^idleaf-tlog/.*$"
     requires:
       count: 1
       teams:
-        - "C2SP/identity-transparency"
+        - "C2SP/idleaf-tlog"
     options:
       allow_contributor: true
       methods:
         comments: [] # disable comment-based approval
 
-  - name: the identity-transparency maintainers have authored relevant changes
+  - name: the idleaf-tlog maintainers have authored relevant changes
     if:
       changed_files:
         paths:
-          - "^identity-transparency\\.md$"
-          - "^identity-transparency/.*$"
+          - "^idleaf-tlog\\.md$"
+          - "^idleaf-tlog/.*$"
       has_author_in:
         teams:
-          - "C2SP/identity-transparency"
+          - "C2SP/idleaf-tlog"
     requires:
       count: 0
 
