@@ -153,6 +153,26 @@ Landmark 39 is expired.
 1220000 1699999000
 ```
 
+If all non-zero landmarks are active, the required expired landmark is landmark
+zero, which is implicitly defined to have zero tree size and expiry. For
+example, the following document, published at time 1700000000, describes a log
+whose latest landmark is number 3, with all three active.
+
+```
+3
+1234567 1700009800
+1230000 1700006200
+1225000 1700002600
+0 0
+```
+
+If the log has not allocated any landmarks, it serves the following document:
+
+```
+0
+0 0
+```
+
 Most deployments obtain landmark-relative certificates directly from the CA.
 Alternatively, a party holding a [standalone certificate][standalone certificates]
 can construct the corresponding [landmark-relative certificate][] by following
