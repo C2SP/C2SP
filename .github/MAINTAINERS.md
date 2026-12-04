@@ -56,6 +56,11 @@
 
 - [@soatok](https://github.com/soatok)
 
+### idleaf-tlog
+
+- [@Hayden-IO](https://github.com/Hayden-IO)
+- [@rgdd](https://github.com/rgdd)
+
 ### jq255
 
 - [@pornin](https://github.com/pornin)
