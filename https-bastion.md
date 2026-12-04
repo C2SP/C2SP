@@ -20,8 +20,8 @@ The design requires no changes to HTTPS clients, and can be implemented as an
 abstraction or even a separate service on the backend side with no changes to
 most HTTP servers.
 
-Backends are authenticated by their Ed25519 key, and the hash of that public key
-becomes the first segment of the path of client requests. To prevent abuse, it
+Backends are authenticated by their public key, and the hash of that key becomes
+the first segment of the path of client requests. To prevent abuse, it
 is RECOMMENDED that bastions apply allowlists or some other form of
 authorization to the backends that they serve.
 
@@ -38,8 +38,8 @@ which prefer not to accept connections directly from the Internet.
 
 ## API
 
-At a high level, backends connect to the bastion, authenticate with their
-Ed25519 key, and start serving HTTP/2 on that connection. The bastion then
+At a high level, backends connect to the bastion, authenticate with their key,
+and start serving HTTP/2 on that connection. The bastion then
 proxies to that connection all requests that are prefixed with the backend's
 public key hash in the URL path.
 
@@ -48,10 +48,14 @@ public key hash in the URL path.
 A backend connects to the bastion’s backend endpoint with TLS 1.3, specifying
 the ALPN protocol `bastion/0`. Other TLS versions MUST be rejected, as only TLS
 1.3 hides client certificates from network observers. The backend MUST present
-as its client certificate an Ed25519 certificate containing the backend public
-key. The backend certificate MAY be self-signed. The backend verifies the
-bastion’s TLS certificate chain as usual. The bastion checks the backend public
-key against an allowlist or verifies the client certificate chain.
+as its client certificate a certificate containing the backend public key, which
+MUST be an ML-DSA-44 or Ed25519 key. ML-DSA-44 SHOULD be used for new
+deployments; in the TLS handshake it is used with the `mldsa44` signature
+scheme defined in [draft-ietf-tls-mldsa][].
+The backend certificate MAY be self-signed.
+The backend verifies the bastion’s TLS certificate chain as usual.
+The bastion checks the backend public key against an allowlist or verifies the
+client certificate chain.
 
 After opening the connection, the backend starts serving HTTP/2 traffic on it as
 if it was a client-initiated connection. HTTP/2’s multiplexing allows serving
@@ -70,8 +74,14 @@ The bastion accepts HTTP requests at
 https://<bastion host>/<key hash>/<path>
 ```
 
-where "key hash" MUST be a lowercase hex-encoded SHA-256 hash of a 32-byte
-Ed25519 public key.
+where "key hash" MUST be a lowercase hex-encoded SHA-256 hash of:
+
+  * for an ML-DSA-44 key, the byte `0x06` followed by the 1312-byte public
+    key, where `0x06` is the ML-DSA-44 signature type identifier byte from
+    [c2sp.org/signed-note][];
+
+  * for an Ed25519 key, the 32-byte public key, for compatibility with
+    existing deployments.
 
 If the bastion maintains a full list of known backend keys, and the key hash is
 unknown, the bastion MUST serve a 421 "Misdirected request" response. If the key
@@ -115,19 +125,21 @@ CertificateVerify` (see RFC 8446, Section 4.4.3).
 which encoded with DER always starts with 0x30 (`0` in ASCII).
 
    * The witness protocol produces [cosignatures][], which format signed
-messages with the prefix `cosignature/v1`.
+messages with the prefix `cosignature/v1` or `subtree/v1`.
 
 Further reuses of the witness or bastion key are NOT RECOMMENDED and MUST be
 analyzed for domain separation.
 
 [cosignatures]: https://c2sp.org/tlog-cosignature
+[draft-ietf-tls-mldsa]: https://datatracker.ietf.org/doc/draft-ietf-tls-mldsa/
+[c2sp.org/signed-note]: https://c2sp.org/signed-note
 
 ## Appendix B — Example Go adapter
 
 This Go adapter turns a regular `http.Server` into a bastion backend.
 
 ```go
-func connectAndServe(ctx context.Context, host string, srv *http.Server, key ed25519.PrivateKey) {
+func connectAndServe(ctx context.Context, host string, srv *http.Server, key crypto.Signer) {
 	log.Printf("Connecting to bastion...")
 	dialCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -153,7 +165,7 @@ func connectAndServe(ctx context.Context, host string, srv *http.Server, key ed2
 	})
 }
 
-func selfSignedCertificate(key ed25519.PrivateKey) []byte {
+func selfSignedCertificate(key crypto.Signer) []byte {
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
 		Subject:      pkix.Name{CommonName: "Bastion backend"},
