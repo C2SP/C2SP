@@ -125,7 +125,7 @@ ASCII strings.
     AAD: ""
     Ciphertext: ce546ef63c9cc60765923609b33a9a1974e96e52daf2fcf7075e2271
 
-In the previous vector MSB₁(*L*) = 0, while in the following vector MSB₁ = 1.
+In the previous vector MSB₁(*L*) = 0, while in the following vector MSB₁(*L*) = 1.
 
     K: 0303030303030303030303030303030303030303030303030303030303030303
     N: "ABCDEFGHIJKLMNOPQRSTUVWX"
@@ -263,10 +263,10 @@ for key derivation.
 [NIST SP 800-38B]: https://csrc.nist.gov/publications/detail/sp/800-38b/final
 [NIST SP 800-38B, Section 6.1]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38B.pdf#%5B%7B%22num%22%3A30%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C637%2C0%5D
 [NIST SP 800-38B, Section 6.2]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38B.pdf#%5B%7B%22num%22%3A30%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C248%2C0%5D
-[NIST SP 800-108r1]: https://csrc.nist.gov/publications/detail/sp/800-108/rev-1/final
-[NIST SP 800-108r1, Section 4]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-108r1.pdf#%5B%7B%22num%22%3A71%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C720%2C0%5D
-[NIST SP 800-108r1, Section 4.1]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-108r1.pdf#%5B%7B%22num%22%3A79%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C300%2C0%5D
-[NIST SP 800-108r1, Section 6.7]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-108r1.pdf#%5B%7B%22num%22%3A163%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C645%2C0%5D
+[NIST SP 800-108r1]: https://csrc.nist.gov/pubs/sp/800/108/r1/upd1/final
+[NIST SP 800-108r1, Section 4]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-108r1-upd1.pdf#%5B%7B%22num%22%3A69%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C720%2C0%5D
+[NIST SP 800-108r1, Section 4.1]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-108r1-upd1.pdf#%5B%7B%22num%22%3A77%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C300%2C0%5D
+[NIST SP 800-108r1, Section 6.7]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-108r1-upd1.pdf#%5B%7B%22num%22%3A157%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C70%2C645%2C0%5D
 [RFC 8452]: https://www.rfc-editor.org/info/rfc8452
 [reduced-round variant]: https://words.filippo.io/dispatches/xaes-256-gcm-11/
 [AEGIS]: https://datatracker.ietf.org/doc/draft-irtf-cfrg-aegis-aead/
