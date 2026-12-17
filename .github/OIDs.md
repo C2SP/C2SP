@@ -30,7 +30,7 @@ will have.
 | `1.3.6.1.4.1.64829.2.1` | Deprecated: an older, single-entry version of `.2` |
 | `1.3.6.1.4.1.64829.2.2` | X.509v3 non-critical extension for the MTC CA tlog-tiles prefix URLs |
 | `1.3.6.1.4.1.64829.3` | [piv-hybrid] |
-| `1.3.6.1.4.1.64829.3.1` | X.509v3 critical extension, containing the DER encoding of the SubjectPublicKeyInfo of the post-quantum component of a [piv-hybrid] key. |
+| `1.3.6.1.4.1.64829.3.1` | X.509v3 critical extension, containing the DER encoding of the SubjectPublicKeyInfo of the [piv-hybrid] component not in the PIV slot. |
 
 
 [C2SP]: https://c2sp.org
