@@ -2,7 +2,7 @@
 
 **Status**: Draft
 **Version**: 1.0.0
-**License**: JSSH-2026-0002
+**License**: CC BY 4.0
 
 ## Abstract
 
@@ -92,4 +92,4 @@ Verification: `verify(key, frame) == True`
 
 ## 7. License
 
-JSSH-2026-0002
+CC BY 4.0
