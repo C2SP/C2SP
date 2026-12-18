@@ -132,6 +132,50 @@ Historically, this signature type was used for Ed25519 non-log cosigners, and
 Ed25519 log signatures were used for the log owner. [c2sp.org/tlog-cosignature][] has
 since generalized the notion of cosigner to include the log owner.
 
+### Self-authenticating origin lines
+
+If a log wants to permanently commit to its signing key, it can use a
+self-authenticating origin line. Checkpoint verifiers can then
+recognize the valid log key for the origin line, without a separate
+trusted mapping from origin line to log key. Such an origin line is a
+schema-less URL built from a namespace identifying this type of origin
+line, zero or more optional path components, intended as a
+human-readable label, and finally a key hash. The syntax is
+
+    <prefix := "c2sp.org/checkpoint-sa" || ("/" <label>)*
+    <hash> := base64url(SHA-256(<prefix> || 0x00 || <signature type> <public key>))
+    <sa-origin> := <prefix> || "/" || <hash>
+
+where the signature type and public key identify the authorititive
+public key for this origin line. A key name or origin line is of the
+self-authenticating type if and only if it starts with the string
+"c2sp.org/checkpoint-sa/".
+
+It is RECOMMENDED that checkpoint verifiers recognize origin lines and
+key names of self-authenticating form, and reject signature lines
+where the key name is of this form, but the signature corresponds to
+some other key than the one identified by the embedded hash.
+
+When public keys are represented as vkeys, this can be implemented as
+an additional validation step when parsing a vkey. Examples of
+self-authenticating origin lines and valid corresponding vkeys, with
+increasing verbosity for the human-readable label:
+
+    c2sp.org/checkpoint-sa/QPyo-51NmRQ_qWu9vhS2nt_GYt-GcBAtDCZ4UNeoWA8=
+    c2sp.org/checkpoint-sa/QPyo-51NmRQ_qWu9vhS2nt_GYt-GcBAtDCZ4UNeoWA8=+5028ec85+AUZEryq9QPSJWgA7yjUPnVkSqzAaScd/E+W22QXCCl/m
+
+    c2sp.org/checkpoint-sa/barreleye/k0Y77Y_keCEz5jFsNqTf5_N0bF0umKTyTXOOLWR7ABg=
+    c2sp.org/checkpoint-sa/barreleye/k0Y77Y_keCEz5jFsNqTf5_N0bF0umKTyTXOOLWR7ABg=+e70e0c76+AUZEryq9QPSJWgA7yjUPnVkSqzAaScd/E+W22QXCCl/m
+
+    c2sp.org/checkpoint-sa/sigsum.example.org/barreleye/wdvgEpF317BzitzVKVGxDs4oz0mqBvM_svEiYwIB0EQ=
+    c2sp.org/checkpoint-sa/sigsum.example.org/barreleye/wdvgEpF317BzitzVKVGxDs4oz0mqBvM_svEiYwIB0EQ=+5e309317+AUZEryq9QPSJWgA7yjUPnVkSqzAaScd/E+W22QXCCl/m
+
+This is a generalization of the sigsum.org/v1 origin lines,
+
+    sigsum.org/v1/tree/4e89cc51651f0d95f3c6127c15e1a42e3ddf7046c5b17b752689c402e773bb4d
+
+which include a hex-encoded hash of a raw Ed25519 public key.
+
 [c2sp.org/tlog-cosignature]: https://c2sp.org/tlog-cosignature@v1.1.0
 [signed note]: https://c2sp.org/signed-note@v1.1.0
 [signing the note text with Ed25519]: https://c2sp.org/signed-note@v1.1.0#ed25519-signatures
