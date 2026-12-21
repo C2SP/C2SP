@@ -54,6 +54,12 @@ policy:
           - the phc-strings maintainers have authored relevant changes
           - the phc-strings maintainers have approved relevant changes
         - or:
+          - the piv-data maintainers have authored relevant changes
+          - the piv-data maintainers have approved relevant changes
+        - or:
+          - the piv-hybrid maintainers have authored relevant changes
+          - the piv-hybrid maintainers have approved relevant changes
+        - or:
           - the sequencehash maintainers have authored relevant changes
           - the sequencehash maintainers have approved relevant changes
         - or:
@@ -540,6 +546,60 @@ approval_rules:
       has_author_in:
         teams:
           - "C2SP/phc-strings"
+    requires:
+      count: 0
+
+  - name: the piv-data maintainers have approved relevant changes
+    if:
+      changed_files:
+        paths:
+          - "^piv-data\\.md$"
+          - "^piv-data/.*$"
+    requires:
+      count: 1
+      teams:
+        - "C2SP/piv-data"
+    options:
+      allow_contributor: true
+      methods:
+        comments: [] # disable comment-based approval
+
+  - name: the piv-data maintainers have authored relevant changes
+    if:
+      changed_files:
+        paths:
+          - "^piv-data\\.md$"
+          - "^piv-data/.*$"
+      has_author_in:
+        teams:
+          - "C2SP/piv-data"
+    requires:
+      count: 0
+
+  - name: the piv-hybrid maintainers have approved relevant changes
+    if:
+      changed_files:
+        paths:
+          - "^piv-hybrid\\.md$"
+          - "^piv-hybrid/.*$"
+    requires:
+      count: 1
+      teams:
+        - "C2SP/piv-hybrid"
+    options:
+      allow_contributor: true
+      methods:
+        comments: [] # disable comment-based approval
+
+  - name: the piv-hybrid maintainers have authored relevant changes
+    if:
+      changed_files:
+        paths:
+          - "^piv-hybrid\\.md$"
+          - "^piv-hybrid/.*$"
+      has_author_in:
+        teams:
+          - "C2SP/piv-hybrid"
     requires:
       count: 0
 

@@ -349,7 +349,7 @@ potentially requires user presence. With knowledge of the public key, it is
 possible to check if a stanza was addressed to a specific recipient before
 attempting decryption. (This offers less privacy than the default recipient
 types.) The tagged recipient types are based on HPKE, and use P-256 ECDH for
-compatibility with existing hardware, optionally hybridized with ML-KEM-786
+compatibility with existing hardware, optionally hybridized with ML-KEM-768
 for quantum resistance.
 
 This document only defines the recipient encodings, and does not define how the
@@ -376,80 +376,95 @@ The recipient encodings can be interpreted as plugin recipients with names `tag`
 or `tagpq`, allowing for backwards compatibility with existing clients through
 plugins.
 
-#### p256tag recipient stanza
+#### `p256tagv2` recipient stanza
 
-To produce a p256tag recipient stanza, the file key is encrypted with the HPKE
-SealBase function from [RFC 9180, Section 6.1][], with the following parameters:
+To produce a `p256tagv2` recipient stanza, the file key is encrypted with the
+HPKE SealBase function from [RFC 9180, Section 6.1][], with the following
+parameters:
 
   * KEM: DHKEM(P-256, HKDF-SHA256)
   * KDF: HKDF-SHA256
   * AEAD: ChaCha20Poly1305
   * `pkR = decompress(recipient)` (the uncompressed P-256 point)
-  * `info = "age-encryption.org/p256tag"`
+  * `info = "age-encryption.org/p256tagv2"`
   * `aad = ""` (empty)
 
 The recipient MUST be converted from its compressed form to uncompressed form
 before being used with HPKE's DeserializePublicKey function.
 
 The result is then encoded as a recipient stanza with three arguments: the first
-is the fixed string `p256tag`, the second is the base64-encoded tag, and the
+is the fixed string `p256tagv2`, the second is the base64-encoded tag, and the
 third is the base64-encoded encapsulated key *enc* from SealBase.
 
-    tag = HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient)[:4], salt = "age-encryption.org/p256tag")[:4]
+    tag = HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient), salt = "age-encryption.org/p256tagv2")[:4]
 
-The recipient is included in the tag as a truncated SHA-256 hash of the
-compressed P-256 point encoding for backwards compatibility with existing
-age-plugin-yubikey identities, which used that truncated hash as the tag.
+where `recipient` is the 33-byte compressed P-256 point encoding.
 
 The body of the recipient stanza is the HPKE ciphertext from SealBase.
 
-    -> p256tag CXBuUw BOqTylUtZFwkMTxd6UENg8kopiMhRJBOUXMv5w2xVOmJu7eezoALGXiNtq5Vka+UQvaYbQvAdwjIJEDaoBaq7So
-    bZQpLsV8uGqGPs70J6dVodiHejsZ5BODjaRsB0RcBqI
+    -> p256tagv2 idJmVA BAoYvFAw3baxRfVmEsGXFQQDTWXQm+AoP36r8PPxWojy6MfRmVhDt8bnCCD7sq28S8RPaMzeILpNFwUHtjFygSo
+    J5WmO5MSY55Y8xcdjcAwNlD1nKb/atUHmJhHLiJlzjE
 
-The identity implementation MUST ignore any stanza that does not have `p256tag`
-as the first argument, and MUST otherwise reject any stanza that has more or
-less than three arguments, or where the second argument is not a canonical
-base64 encoding of a 4-byte value or the third argument is not a canonical
-base64 encoding of a 65-byte value. It MUST check that the body length is exactly
-32 bytes before attempting to decrypt it, to mitigate partitioning oracle attacks.
+The identity implementation MUST ignore any stanza that does not have
+`p256tagv2` as the first argument, and MUST otherwise reject any stanza that has
+more or less than three arguments, or where the second argument is not a
+canonical base64 encoding of a 4-byte value or the third argument is not a
+canonical base64 encoding of a 65-byte value. It MUST check that the body length
+is exactly 32 bytes before attempting to decrypt it, to mitigate partitioning
+oracle attacks.
 
-#### mlkem768p256tag recipient stanza
+#### `mlkem768p256tagv2` recipient stanza
 
-To produce a mlkem768p256tag recipient stanza, the file key is encrypted with
-the HPKE SealBase function from [RFC 9180, Section 6.1][] with the following
-parameters:
+To produce a `mlkem768p256tagv2` recipient stanza, the file key is encrypted
+with the HPKE SealBase function from [RFC 9180, Section 6.1][] with the
+following parameters:
 
   * KEM: MLKEM768-P256 from [draft-ietf-hpke-pq-03][]/[filippo.io/hpke-pq][]
   * KDF: HKDF-SHA256
   * AEAD: ChaCha20Poly1305
   * `pkR = recipient`
-  * `info = "age-encryption.org/mlkem768p256tag"`
+  * `info = "age-encryption.org/mlkem768p256tagv2"`
   * `aad = ""` (empty)
 
 The result is then encoded as a recipient stanza with three arguments: the first
-is the fixed string `mlkem768p256tag`, the second is the base64-encoded tag, and
-the third is the base64-encoded encapsulated key *enc* from SealBase.
+is the fixed string `mlkem768p256tagv2`, the second is the base64-encoded tag,
+and the third is the base64-encoded encapsulated key *enc* from SealBase.
 
-    tag = HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient[1184:])[:4], salt = "age-encryption.org/mlkem768p256tag")[:4]
+    tag = HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient), salt = "age-encryption.org/mlkem768p256tagv2")[:4]
 
-The recipient is included in the tag as a truncated SHA-256 hash of the
-uncompressed P-256 point encoding only, because the ML-KEM encapsulation key
-might not be available without user presence (depending on how it is stored on
-the hardware), and to reduce the size of the identity encoding (which may choose
-to store only the truncated hash).
+where `recipient` is the full 1249-byte hybrid recipient encoding.
 
 The body of the recipient stanza is the HPKE ciphertext from SealBase.
 
-    -> mlkem768p256tag Ke5Xmw xCwuu/DaqxpCEA6pOJO1rLO4BG+BCgL7jG3r50doA/Ns/HWS6zvgvDWPX+4qCBgwldrp3OwYn5baW9CTkDqgWTCcTUDdfZW9v/CP+Hw68XNUOVRLd3gJrIXSSJlw+pW87xQLJrn0QRykKmBgaBoV9JHV0w0mkcCq6Hyv5gvP6ZG/3Xd384pTVTl67Qj9YhBTn0haURN/F0QkBol0PmcDYje14+UU6lM/juXPs/gdZqKCyWVunlvDSKCyHwGL0sJP1oqNtwhyTkVh04x66+2u0yNxc0byfbx522AZZJdSGP1RfR855/tyNJLo2C5k1meSL78vBkuZk9eUEvyoPbK3KIl7D9dcZR93ECoHPeDBUQKNo6uzvAC8OmpU9NsJ3i/9Is36+0MbB5AZtFdSb4L6gw/ecPhK4vl85nRL5Yq1BkWXlrYsXltoStsbMBvV/xOPwsrMrUqGATrR5zypN9wVsi4xrtQYp5Qy2a7ZewzgiktO+lWGWR5n3ik4rN3/SgkeFE1/QRJFns81oV/Vqm6OaCzS3FM4jjjcAgqqJG+EGKCbOEG28xIbRuAyRX+TR/7JGlPRqgdMMTNv5LoB//hY6pUQq/zRFh2UgmtM7dWcuSB1BJ+2tH+S7IssErO2l/1Yj2363QuKozVLpHwL2mt3vV8j3aefWHIZPlX+kxdC/YEGRkRjN23eeozQFvLbVJjU4GWoJb++q8HYRNxLLRwfvOACzKj8I61OIfhzK9ho58lgtENYD43n+C+Z16t4nG3stUBvzgWKohOLJXL/AxOgghvrpkgzOYZl1E1LTWqWRqz//0bESfCziZlKrwJw117/orYjDCBpAtgHSdBiLU724oumOSq+A8TwBjHSTkZc2L3CNul1ENhxxOeKj5KUKy0bMgIJSIdUtBfgGJPLzsrMxyw/3B2H2Jx7F0zY0crWMc/1ok7MxFT+a7UJguRK15lHmWoqKZPh1KEJ2L/BkMSYh2IWlQAg1OAq4OfhaIL3RTHHkihhciY4B9U9iok+dfco/cmFALEzPjkVSNPT0Q0st5y5G++zz/K4/KWjfYqdSnTawnecASDXcQB+AcVc88fyQpfAHC3i2JNSyJVoGhEy8gdiJzshS6enDl+4WDaIOXS/oEQB8X4uIhY9VkRn381kS5KXBgsRvDF1HCNYuTDbYFjmcbcxmFVRX0gmNj7voazh1rgtDAjg3KwQBDDe/mltP2eGmas9lPo6PyV3F/N6iDpkCoQVRgw/mjWTsiFR8aGDEd97Ot7TmhFGSQiKXfgJeip0kLZB2/dP9Z9ctKVWa8Twx58CN/UKFku27ShdW6wilUsXdcrcrrDr9BWTP1k+N6rEOVqmzfjfW7naKUPMu1cS7yCqu5Qyzkmpvq7aDB+eHR8VGzqEj9YK0HNHr+rGDcULiHT+DO7eyf8WOjHa3AaGtxq46l01/15Xh0FPM78E8JXpz8oBxelHzQSfQDfHZhQDdNdD/cB52lfs0S8xxlPrLLpA0aWImDOctYhCHB6/A1Hi5XDdDyh/NVzTGbpSOg
-    PFa8qHdf8j5x6tJe7BoPCU0KGcSz1rgJO1my2ZPsJT0
+    -> mlkem768p256tagv2 RVVMmQ T8P8TIsrzv33AhLYDRLkb81oaz/KM1exF3emno9CNRrH60TLj3sy8opqJyodBbLNajiKhqUDMFdcZmgFhL3Al+AmewknecoZPBoApOXw5dFX5EfdRsJ7PHJPU85hwJmmmHeroEpHNJfntOohcYa/Ae1vOJ/8QMa2AapryzYsvvExZFba/sMJ6und3XRoVFuZpnKCBXR33N3cC8pGDc5FHvDk5v89fjbZxDmF3FAmd2yBqOu8bXlI7/EJRSax2osycNtR3uk+2Abs2+E9HtmWqa1X0rZL9UTvI4YYKITau41sN7fHJGUUfU5lgMPjD+RhRp+Ux04JTBUcGB1Nw15SewY8OgrY8PGymBb/uQsbL8glvbZ9Mcbqw8tKnnC+NoBXiRS6w4fe2YQvIyhbjRS8G63ZQtmsELldMvoXoWq11GOv4h/w1QYV+rTGEFF9CUjImw5dyndRUudR3w2MYXvZf1r61dpPrS0pFYm7jbTS80FIvquvRp7F4njHcYVywsmjGEYabGqffHhj+WSIF+6VzwvA1K6ckpDeQ72XYln6kJOKDnv3VdMorUBGppC8Swkdk+w76vsSjirKZyQDZIbcPweTbOBIu41H/sPApIIMW+vL+IuW3VoF6U9rxC8b9Rdm9ITssUNxJMzfhSeIIK5IDSBgyCnllKmEiDSUp7ofNgufwtT0d5NQekPOfjSLzifzMUs9knxDaLRHGVxklthIX9zpEXcKZbS3iojjTjSY6MSCqICr7H30lVojDQAoQ/DotCDcS82SCRzkXQNfSGYkfgt8aiU9ix5VFzo4sz1ixJAB/yLO08grgLgQEaa89C++u2ScnN1HpUCmx3ovPNkOyMd92E3WRROPUQKtmlmwm+KHwAnYaCD3G4OlP6HTRdNYA037hrRzkYIH+DKV5sqhbFf3ayVChOUVZ1Vjh5Amu+6uoLwr3uT01KYNAX0+iwz4kS4VmVplFH+NbH5fRXdphRaZiGkCCHsZcUZAXzasQDvsVL7xm423ktD/nGbn7Ja9nEf2GPRqy2Nj/I/tzKDaxqM8YRTtDY9/oQmNIn1tcHoO9yn0UMLkBDIoZZLSnnm3MTKxKAftjW1zXIdkPeTSM7UYhG9Tnobe04dSO3Y+cC09QVslhQJkmysSsKOU3Skd1ZhHV0Y4ETivjhm8YYYOhnHpYX0xWHsnVMkErNRLKjRCYd58p6rugnVApVOZ3KTc5smj0JhXcvJujp/nBefyg4RVDD+Vcb63ukigo7RFvkiAWFPEn/cWaOWdIVdkLOhjp6R84woF08jBSld7yGnuVJrdPQHcaDR/lKCE+jjRoMsHbRr7bohFZQOLgGD3uqbH0V42TfkBBTafy2T9zMtLHkc6KwYyXILVZQ7hybEbGRiimA0O4wcyvlL3lOT4X7g7/ODvqv5n6CVnuh/GFiEDZ40qp4sxOlkFJ4Q0ZpqItTkEv45v+pE22yEy8fSm9nFva6B5lpiSSbEB7QKfyyH7EbCwnmLTLk5X860JKat2Hb+PqrB3Yp+EqT7z46RHdm4Q+Q
+    GT8jkvz4H1hYYlD9vElRRkbrVyP4H+g1OQQhl7QgDDQ
 
 The identity implementation MUST ignore any stanza that does not have
-`mlkem768p256tag` as the first argument, and MUST otherwise reject any stanza
+`mlkem768p256tagv2` as the first argument, and MUST otherwise reject any stanza
 that has more or less than three arguments, or where the second argument is not
 a canonical base64 encoding of a 4-byte value or the third argument is not a
-canonical base64 encoding of a 1153-byte value. It MUST check that the body length is
-exactly 32 bytes before attempting to decrypt it, to mitigate partitioning oracle
-attacks.
+canonical base64 encoding of a 1153-byte value. It MUST check that the body
+length is exactly 32 bytes before attempting to decrypt it, to mitigate
+partitioning oracle attacks.
+
+#### Legacy `p256tag` and `mlkem768p256tag` recipient stanzas
+
+Previous versions of this document briefly specified the `p256tag` and
+`mlkem768p256tag` recipient stanzas. They are identical to the `p256tagv2` and
+`mlkem768p256tagv2` stanzas, except that the tag is computed from a truncated
+hash of the recipient, and for the hybrid recipient of its P-256 component only.
+
+    tag = HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient)[:4], salt = "age-encryption.org/p256tag")[:4]
+    tag = HKDF-Extract-SHA-256(ikm = enc || SHA-256(recipient[1184:])[:4], salt = "age-encryption.org/mlkem768p256tag")[:4]
+
+Since the recipient hash is truncated to 4 bytes, the tag can be brute-forced to
+link files encrypted to the same recipient, even without knowledge of the
+recipient.
+
+Implementations MUST NOT produce these stanzas.
+Identity implementations SHOULD accept them, with the same requirements as the
+corresponding `p256tagv2` and `mlkem768p256tagv2` stanzas, so that files
+produced by earlier implementations can be decrypted.
 
 ## ASCII armor
 
