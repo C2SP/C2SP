@@ -39,6 +39,9 @@ policy:
           - the httpsig-pq maintainers have authored relevant changes
           - the httpsig-pq maintainers have approved relevant changes
         - or:
+          - the idleaf-tlog maintainers have authored relevant changes
+          - the idleaf-tlog maintainers have approved relevant changes
+        - or:
           - the jq255 maintainers have authored relevant changes
           - the jq255 maintainers have approved relevant changes
         - or:
@@ -405,6 +408,33 @@ approval_rules:
       has_author_in:
         teams:
           - "C2SP/httpsig-pq"
+    requires:
+      count: 0
+
+  - name: the idleaf-tlog maintainers have approved relevant changes
+    if:
+      changed_files:
+        paths:
+          - "^idleaf-tlog\\.md$"
+          - "^idleaf-tlog/.*$"
+    requires:
+      count: 1
+      teams:
+        - "C2SP/idleaf-tlog"
+    options:
+      allow_contributor: true
+      methods:
+        comments: [] # disable comment-based approval
+
+  - name: the idleaf-tlog maintainers have authored relevant changes
+    if:
+      changed_files:
+        paths:
+          - "^idleaf-tlog\\.md$"
+          - "^idleaf-tlog/.*$"
+      has_author_in:
+        teams:
+          - "C2SP/idleaf-tlog"
     requires:
       count: 0
 
