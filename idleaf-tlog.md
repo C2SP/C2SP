@@ -35,11 +35,13 @@ logs must store and serve. Sigsum already handled this by
 hashing submitted digests on the log, whereas Sigstore entries included unhashed
 fields.
 
-For Sigsum, the main motivation is a way to specify context, which its existing
-leaf format lacked. Without certificates in the leaf, Sigstore needs a place to
-record the OIDC claims it previously included in X.509 extensions. Entries
-include hashed name-value pairs so ecosystems can attach and monitor context
-such as signing scopes or OIDC claims while keeping leaves compact.
+For Sigsum, there are two main motivations. Its existing leaf format has no way
+to specify context, which is useful to monitors, and it is tied to Ed25519, with
+no way to add other signature algorithms such as post-quantum ones. Without
+certificates in the leaf, Sigstore needs a place to record the OIDC claims it
+previously included in X.509 extensions. Entries include hashed name-value pairs
+so ecosystems can attach and monitor context such as signing scopes or OIDC
+claims while keeping leaves compact.
 
 [Sigstore]: https://www.sigstore.dev/
 [Sigsum]: https://www.sigsum.org/
@@ -55,8 +57,8 @@ byte version identifier.
 
 ### Version 0x01
 
-Example leaf entry, where `Hash` is `SHA-256`, `||` denotes concatenated values,
-and `...` denotes repeated values:
+Leaf entry definition, where `Hash` is `SHA-256`, `||` denotes concatenated
+values, and `...` denotes repeated values:
 
 ```text
 0x01 ||
@@ -70,7 +72,8 @@ Hash(receipt)
 ```
 
 The first byte MUST be the byte `0x01`. Future versions of this leaf format
-MUST increment this byte value.
+MUST increment this byte value. All values after the version byte are 32-byte
+SHA-256 digests.
 
 The next 32 bytes MUST be the digest of the concatenation of the receipt type
 identifier as defined [below](#receipt-type), and the leaf owner. Depending on the
@@ -104,19 +107,19 @@ receipt is retained. See [Receipt Type](#receipt-type) for possible receipts.
 
 ## Receipt Type
 
-The `ReceiptType` byte in the leaf entry identifies the format of the _receipt_,
-and the final 32 bytes of the leaf entry MUST be the SHA-256 digest of the
-encoded receipt. Additional receipt types may be added in future revisions.
-Receipt type values will be loosely based on
-[signed-note signature types](https://c2sp.org/signed-note@v1.1.0#signature-types).
+`ReceiptType` is a single byte, hashed together with the leaf owner, that
+identifies the format of the _receipt_. The final 32 bytes of the leaf entry MUST
+be the SHA-256 digest of the encoded receipt. Receipt type values are assigned by
+this specification. Additional receipt types may be added in future revisions.
 
 * `0x00`: NULL receipt. The receipt is the empty byte string (`""`), so
   `Hash(receipt)` is `SHA-256("")`. Used when a credential does not produce a
   third-party verifiable proof that can be kept as a receipt. Consumers rely on
   the log to have verified the credential before creating the entry.
-* `0x06`: `ML-DSA-44`. A 2,420-byte ML-DSA-44 signature over the signed message
+* `0x01`: `ML-DSA-44`. A 2,420-byte ML-DSA-44 signature over the signed message
   defined in [Signature Format](#signature-format) with an empty context string,
   defined and encoded as in [FIPS 204][].
+* `0xff`: Reserved for future extensibility.
 
 ### Signature Format
 
@@ -147,7 +150,7 @@ future revisions.
 Public key credentials use one of the signature-based receipt types defined
 above, with `leaf owner` set to the corresponding raw public key:
 
-* `0x06` (`ML-DSA-44`): A 1,312-byte ML-DSA-44 public key defined and encoded as
+* `0x01` (`ML-DSA-44`): A 1,312-byte ML-DSA-44 public key defined and encoded as
   in [FIPS 204][].
 
 The `receipt` is the corresponding signature as defined in
@@ -215,19 +218,17 @@ content-addressed storage).
 ## Appendix A: Examples of Name-Value Pairs
 
 Context names and values are RECOMMENDED to be human-readable UTF-8 strings,
-making them easy to specify in configuration files. Examples of name-value pairs
-used in the Sigsum and Sigstore ecosystems are listed below.
-
-### Sigsum
+making them easy to specify in configuration files. The names listed below are
+the ones known to be in use or planned. The list is not exhaustive, and
+ecosystems MAY define additional names and values.
 
 * `context`: Signing context scoping the signature to a specific purpose,
-  project, or domain.
+  project, or domain. Used with public key credentials.
 
-### Sigstore
-
-The following context names correspond to the Subject Alternative Name and
-extension claims mapped from OIDC tokens by Fulcio (see
-[Sigstore OID information][Sigstore OIDs]):
+The following names correspond to the Subject Alternative Name and extension
+claims mapped from OIDC tokens by Sigstore's Fulcio (see
+[Sigstore OID information][Sigstore OIDs]). Used with OpenID Connect identity
+token credentials:
 
 * `identity`: Signer identity mapped from the OIDC token (such as an email
   address, URI, or username corresponding to Fulcio's Subject Alternative Name).
