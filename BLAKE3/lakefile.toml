@@ -1,0 +1,12 @@
+name = "BLAKE3"
+defaultTargets = ["Blake3", "Theorems"]
+
+[[lean_lib]]
+name = "Blake3"
+
+[[lean_lib]]
+name = "Theorems"
+
+[[lean_exe]]
+name = "blake3Tests"
+root = "Tests"
