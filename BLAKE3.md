@@ -49,6 +49,16 @@ messages using a single thread on CPUs supporting AVX-512.  When using
 multiple threads and hashing large messages, BLAKE3 can be more than
 twenty times faster than BLAKE2.
 
+An executable Lean 4 specification transcribed from this document is in
+[`BLAKE3/`](https://github.com/C2SP/C2SP/tree/main/BLAKE3)
+([`Blake3.lean`](https://github.com/C2SP/C2SP/blob/main/BLAKE3/Blake3.lean)),
+verified against the Appendix traces and test vectors
+([`Tests.lean`](https://github.com/C2SP/C2SP/blob/main/BLAKE3/Tests.lean))
+alongside machine-checked structural tree proofs
+([`Theorems.lean`](https://github.com/C2SP/C2SP/blob/main/BLAKE3/Theorems.lean)).
+Where this document and the Lean specification differ, the Lean
+specification is definitive.
+
 ### 1.1.  Hashing Modes
 
 BLAKE3 can instantiate multiple cryptographic primitives, to offer a
@@ -528,11 +538,13 @@ output as needed, without knowing the final length in advance.
 ## Appendix: Test Values
 
 We provide execution traces for simple examples of BLAKE3 hashing. More
-complex test cases can be obtained from the [reference implementation]
-and its [test vectors].
+complex test cases can be obtained from the [reference implementation],
+its [test vectors], and the executable [Lean 4 test suite] in `BLAKE3/`
+(which verifies both traces below alongside all 35 test vectors).
 
 [reference implementation]: https://github.com/BLAKE3-team/BLAKE3/tree/master/reference_impl
 [test vectors]: https://github.com/BLAKE3-team/BLAKE3/blob/60ff2eafed63b29ed1622bb6330e640c22c683ff/test_vectors/test_vectors.json
+[Lean 4 test suite]: https://github.com/C2SP/C2SP/blob/main/BLAKE3/Tests.lean
 
 ### `hash` of a Single Block
 
